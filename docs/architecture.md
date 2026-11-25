@@ -1,52 +1,45 @@
 # Architecture
 
-Every path to patient records passes identity checks and is logged.
+Reception uses a web app in Azure; the app reads and writes a private Azure SQL database; the practice manager reads the same data in Power BI.
 
 ```mermaid
 flowchart LR
-    staff["Clinic staff<br/>doctors, nurses, reception, IT"]
-    entra["Microsoft Entra ID<br/>MFA · Conditional Access · PIM"]
+    rec["Receptionist / doctor<br/>web browser"]
+    mgr["Practice manager<br/>Power BI"]
 
-    subgraph vnet["VNet: vnet-clinic"]
-        subgraph snetapp["snet-app"]
-            app["Container App<br/>patient portal<br/>Managed Identity"]
+    subgraph azure["Azure · Australia East · rg-clinic-lab"]
+        subgraph vnet["VNet: vnet-clinic"]
+            subgraph snetapp["snet-app"]
+                app["Container App<br/>booking app (FastAPI)<br/>Managed Identity"]
+            end
+            subgraph snetdata["snet-data"]
+                pe["Private Endpoint"]
+            end
         end
-        subgraph snetdata["snet-data"]
-            pe["Private Endpoint"]
-            st[("Storage<br/>patient-records<br/>public access OFF")]
-        end
+        sql[("Azure SQL Database<br/>clinicdb (free tier)<br/>public access OFF")]
+        law["Log Analytics<br/>alerts"]
     end
 
-    law["Log Analytics<br/>KQL detections"]
-    alerts["Alert rules<br/>email"]
-    ai["AI triage<br/>Azure Function + LLM"]
-    issue["GitHub issue<br/>triage ticket"]
-    pbi["Power BI<br/>security dashboard"]
     gha["GitHub Actions + Terraform<br/>OIDC · manual approval"]
 
-    staff -->|sign in| entra
-    entra -->|authorised access| app
-    app -->|reads via identity| pe --> st
-    entra -->|sign-in & audit logs| law
-    app -->|app logs| law
-    st -->|storage read logs| law
-    law --> alerts --> ai --> issue
-    law --> pbi
-    gha -->|deploys| vnet
+    rec -->|HTTPS| app
+    app -->|Entra auth, no password| pe --> sql
+    mgr -->|reporting view| sql
+    app -->|logs| law
+    sql -->|metrics| law
+    gha -->|deploys| azure
 ```
 
 ## Components
 
 | Component | Purpose |
 |---|---|
-| Entra ID | Identity for all staff; MFA, Conditional Access (Australia only), PIM for just-in-time admin |
-| Container App | The clinic's patient portal; self-heals via health probe |
-| Private Endpoint + Storage | Patient records reachable only from inside the VNet |
-| Managed Identity | App reads storage with no keys or passwords |
-| NSGs | Data subnet accepts traffic only from the app subnet |
-| Log Analytics + KQL | Central logs and anomaly detection rules |
-| AI triage | Turns alerts into plain-English tickets |
-| Power BI | Trends and anomalies for the practice manager |
-| Terraform + GitHub Actions | Repeatable, reviewed, approved deployments |
+| Container App | The booking web app; scales to zero when idle |
+| Azure SQL Database | Patients, doctors, appointments; enforces the no-double-booking rule |
+| Managed Identity | Lets the app log in to the database with no stored password |
+| Private Endpoint + VNet + NSGs | Database reachable only from inside the clinic's network |
+| Power BI | Dashboard: bookings per day, no-show rate, busiest doctor and time |
+| Log Analytics | App and database monitoring, alerts if the app goes down |
+| Terraform + GitHub Actions | Builds and deploys everything from code, with an approval step |
 
-_A draw.io version will be added as `docs/architecture.png`._
+_Phases 2–4 first run with the database's firewall allowing only my IP; the private network is added in phase 5._

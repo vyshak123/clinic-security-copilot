@@ -1,22 +1,21 @@
-# Clinic Security Copilot
+# Clinic Information System on Azure
 
-A secure Azure environment for a fictional Sydney GP clinic: strong identity controls, patient records kept off the public internet, and automated detection of suspicious sign-in and data-access activity.
+A cloud-based appointment system for a fictional Sydney GP clinic: it prevents double bookings, records every appointment outcome, and gives the practice manager a live dashboard, all running securely and at low cost on Microsoft Azure.
 
-> **Status:** 🚧 In progress — Phase 0 (setup) complete. All patient data in this project is synthetic.
+> **Status:** 🚧 In progress: phase 1 (analysis + data design) complete. All patient data is synthetic.
 
 ## 1. Business problem
 
-Small Australian healthcare clinics hold highly sensitive patient data (diagnoses, medications, Medicare details) but rarely have dedicated security staff. Credential theft is a leading cause of health-sector breaches — the 2022 Medibank breach began with stolen login credentials.
+Harbour Street Medical (fictional), a 4-doctor GP clinic, books appointments in a shared spreadsheet. The result is double bookings, no-shows nobody tracks, no view of how busy each doctor is, and patient details in a file with no access control.
 
-This project simulates a GP clinic's cloud environment that:
+This project replaces the spreadsheet with a cloud information system that:
 
-- **Stops stolen-password attacks** with MFA and location-based Conditional Access
-- **Removes permanent admin access** with just-in-time Privileged Identity Management (PIM)
-- **Keeps patient records off the internet** using a private endpoint and Managed Identity (no secrets in code)
-- **Detects suspicious behaviour within minutes** using KQL detection rules in Log Analytics
-- **Explains alerts in plain English** for non-technical staff using an AI triage function
+- **Prevents double bookings**, enforced by the database itself
+- **Records every outcome** (Completed, Cancelled, No-show) for reliable reporting
+- **Shows the practice manager** bookings, no-show rate and busiest times in Power BI
+- **Keeps patient data private and in Australia**, with no passwords in code
 
-Controls are aligned to the ACSC Essential Eight strategies for **multi-factor authentication** and **restricting administrative privileges**.
+Full analysis: [docs/requirements.md](docs/requirements.md) (stakeholders, user stories, requirements, current vs new process).
 
 ## 2. Architecture
 
@@ -24,56 +23,54 @@ See [docs/architecture.md](docs/architecture.md).
 
 ## 3. Build phases
 
-| Phase | Layer | Azure / tools | Status |
+| Phase | What | Azure / tools | Status |
 |---|---|---|---|
-| 0 | Repo, tools, design | GitHub, draw.io | ✅ Done |
-| 1 | Account + cost guardrails | Cost Management, Azure Policy | ⏳ |
-| 2 | Clinic app (container) + CI/CD | Docker, Azure Container Apps, GitHub Actions | ⏳ |
-| 3 | Identity | Entra ID: MFA, Conditional Access, PIM | ⏳ |
-| 4 | Workload lockdown | VNet, NSG, Private Endpoint, Managed Identity | ⏳ |
-| 5 | Monitoring + detections | Log Analytics, KQL, Alert rules | ⏳ |
-| 6 | Infrastructure as code | Terraform, GitHub Actions (OIDC, approval gates) | ⏳ |
-| 7 | Security dashboard | Power BI | ⏳ |
-| 8 | AI alert triage | Azure Functions + LLM | ⏳ |
+| 0 | Repo, tools, cost guardrails ($20 budget, resource group, tags) | GitHub, Azure CLI, Cost Management | ✅ Done |
+| 1 | Requirements, user stories, process models, data model | Markdown, Mermaid | ✅ Done |
+| 2 | Cloud database: schema, constraints, synthetic data | Azure SQL Database (free tier) | ⏳ |
+| 3 | Booking web app in a container, deployed to the cloud | Python FastAPI, Docker, Azure Container Apps | ⏳ |
+| 4 | Management dashboard | Power BI | ⏳ |
+| 5 | Security: private network, no passwords | VNet, NSG, Private Endpoint, Managed Identity, RBAC | ⏳ |
+| 6 | Automation: infrastructure as code + CI/CD | Terraform, GitHub Actions (OIDC, approval gate) | ⏳ |
+| 7 | Operations: monitoring, alerts, cost report | Log Analytics, Azure Monitor alerts | ⏳ |
 
-## 4. Key decisions
+## 4. Data model
 
-_To be completed as the build progresses. Planned:_
+Three tables (Doctors, Patients, Appointments) and a reporting view. A **filtered unique index** stops a doctor being double-booked, while still letting cancelled slots be rebooked. Details: [docs/data-model.md](docs/data-model.md) · SQL: [database/](database/)
+
+## 5. Key decisions
 
 | Decision | Chosen | Instead of | Why |
 |---|---|---|---|
-| App hosting | Azure Container Apps | AKS | Cost and simplicity at clinic scale |
-| Network protection | NSGs + Private Endpoint | Azure Firewall | Cost; sufficient for this scope |
-| App → storage auth | Managed Identity | Storage keys | No secrets to leak |
-| Admin access | PIM (just-in-time) | Permanent admin roles | Least privilege |
-| Pipeline auth | OIDC federated credentials | Stored client secrets | No long-lived credentials |
-
-## 5. Detections
-
-_Coming in Phase 5._
+| Database | Azure SQL Database (serverless, free tier) | VM running SQL Server | Fully managed, free monthly allowance, auto-pause |
+| Double-booking rule | Enforced in the database (unique index) | App code only | Holds even if the app has a bug |
+| App hosting | Azure Container Apps | AKS / App Service | Scales to zero, free allowance, simple |
+| Database login | Microsoft Entra auth + Managed Identity | SQL username/password | No secrets to leak |
+| Network | Private endpoint + NSGs | Public database endpoint | Patient data never exposed to the internet |
+| Deployment | Terraform + GitHub Actions | Clicking in the portal | Repeatable, reviewed, auditable |
 
 ## 6. Cost management
 
-- Budget alert: $5/month (50% / 80% / 100%)
-- Azure Policy: Australia East only, small VM sizes only
-- All resources tagged `project=clinic-lab`
+- Budget alert: $20/month (50% / 80% / 100%)
+- One resource group `rg-clinic-lab` in Australia East, tagged `project=clinic-lab`
+- Azure SQL free tier set to **auto-pause** when the free limit is reached, so it never bills
+- Paid parts (private endpoint) are created and deleted in the same session
 - Final cost: _TBD_
 
 ## 7. Troubleshooting log
 
-See [docs/troubleshooting.md](docs/troubleshooting.md).
+Real problems hit during the build and how they were fixed: [docs/troubleshooting.md](docs/troubleshooting.md)
 
 ## 8. What I would change for production
 
-Azure Firewall, Azure Front Door with WAF, Key Vault, Microsoft Sentinel, Defender for Cloud, multi-region resilience.
+Azure Front Door with WAF, Key Vault, staff sign-in to the app with Entra ID, automated database backups policy review, multi-region failover, and a proper patient-facing booking portal.
 
 ## Repository structure
 
 ```
-app/            Clinic patient-portal app (FastAPI + Docker)
+docs/           Requirements, data model, architecture, troubleshooting, screenshots
+database/       SQL schema and synthetic seed data
+app/            Booking web app (FastAPI + Docker)
+dashboard/      Power BI report
 infra/          Terraform
-detections/     KQL detection rules
-dashboard/      Power BI report and screenshots
-ai-triage/      Azure Function for AI alert triage
-docs/           Architecture, troubleshooting log, screenshots
 ```
