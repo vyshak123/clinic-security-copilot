@@ -2,7 +2,7 @@
 
 A cloud-based appointment system for a fictional Sydney GP clinic: it prevents double bookings, records every appointment outcome, and gives the practice manager a live dashboard, all running securely and at low cost on Microsoft Azure.
 
-> **Status:** 🚧 In progress: phase 1 (analysis + data design) complete. All patient data is synthetic.
+> **Status:** 🚧 In progress: phases 0–2 complete (database live in Azure); phase 3 (booking app) in progress. All patient data is synthetic.
 
 ## 1. Business problem
 
@@ -27,7 +27,7 @@ See [docs/architecture.md](docs/architecture.md).
 |---|---|---|---|
 | 0 | Repo, tools, cost guardrails ($20 budget, resource group, tags) | GitHub, Azure CLI, Cost Management | ✅ Done |
 | 1 | Requirements, user stories, process models, data model | Markdown, Mermaid | ✅ Done |
-| 2 | Cloud database: schema, constraints, synthetic data | Azure SQL Database (free tier) | ⏳ |
+| 2 | Cloud database: schema, constraints, synthetic data | Azure SQL Database (free tier) | ✅ Done |
 | 3 | Booking web app in a container, deployed to the cloud | Python FastAPI, Docker, Azure Container Apps | ⏳ |
 | 4 | Management dashboard | Power BI | ⏳ |
 | 5 | Security: private network, no passwords | VNet, NSG, Private Endpoint, Managed Identity, RBAC | ⏳ |

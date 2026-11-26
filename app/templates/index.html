@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  {% if message %}<div class="msg">{{ message }}</div>{% endif %}
+  <form class="toolbar" method="get" action="/">
+    <a href="/?day={{ prev_day }}{% if doctor_id %}&doctor_id={{ doctor_id }}{% endif %}">◀</a>
+    <input type="date" name="day" value="{{ day }}">
+    <a href="/?day={{ next_day }}{% if doctor_id %}&doctor_id={{ doctor_id }}{% endif %}">▶</a>
+    <select name="doctor_id">
+      <option value="">All doctors</option>
+      {% for d in doctors %}
+      <option value="{{ d.DoctorId }}" {% if doctor_id == d.DoctorId %}selected{% endif %}>{{ d.FullName }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Show</button>
+  </form>
+
+  {% if rows %}
+  <table>
+    <tr><th>Time</th><th>Doctor</th><th>Patient</th><th class="hide-sm">Reason</th><th>Status</th><th>Update</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.StartTime.strftime('%H:%M') }}</td>
+      <td>{{ r.Doctor }}</td>
+      <td>{{ r.Patient }}</td>
+      <td class="hide-sm">{{ r.Reason or '' }}</td>
+      <td><span class="pill {{ r.Status }}">{{ r.Status }}</span></td>
+      <td>
+        <form class="inline" method="post" action="/appointments/{{ r.AppointmentId }}/status">
+          <input type="hidden" name="day" value="{{ day }}">
+          <select name="status">
+            {% for s in statuses %}<option {% if s == r.Status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+          <button type="submit">Save</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted">{{ rows|length }} appointments</p>
+  {% else %}
+  <p>No appointments on this day.</p>
+  {% endif %}
+</div>
+{% endblock %}
