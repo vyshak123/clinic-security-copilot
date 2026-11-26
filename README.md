@@ -2,7 +2,7 @@
 
 A cloud-based appointment system for a fictional Sydney GP clinic: it prevents double bookings, records every appointment outcome, and gives the practice manager a live dashboard, all running securely and at low cost on Microsoft Azure.
 
-> **Status:** 🚧 In progress: phases 0–2 complete (database live in Azure); phase 3 (booking app) in progress. All patient data is synthetic.
+> **Status:** 🚧 In progress: phases 0–2 complete (database live in Azure). All patient data is synthetic.
 
 ## 1. Business problem
 
