@@ -38,6 +38,29 @@ See [docs/architecture.md](docs/architecture.md).
 
 Three tables (Doctors, Patients, Appointments) and a reporting view. A **filtered unique index** stops a doctor being double-booked, while still letting cancelled slots be rebooked. Details: [docs/data-model.md](docs/data-model.md) · SQL: [database/](database/)
 
+### Evidence: database live in Azure
+
+Database `clinicdb` on Azure SQL (free tier, serverless, Microsoft Entra-only login), loaded with 4 doctors, 60 patients and 998 synthetic appointments.
+
+| Status | Appointments |
+|---|---|
+| Completed | 505 |
+| Booked | 323 |
+| Cancelled | 95 |
+| NoShow | 75 |
+
+**Seed data loaded successfully in the Azure Query editor:**
+
+![Seed data loaded: appointment counts by status](docs/screenshots/03-seed-data-loaded.jpg)
+
+**Connected to the database with Microsoft Entra authentication:**
+
+![Azure Query editor connected to clinicdb](docs/screenshots/01-query-editor-connected.jpg)
+
+**Problem found and fixed:** the first seed run failed with `Incorrect syntax near 's'` because the name *Women's Health* contains an apostrophe, which ends a SQL text value early. Fixed by changing it to *Womens Health* (the SQL way is to double it: `'Women''s Health'`). See the [troubleshooting log](docs/troubleshooting.md).
+
+![Seed error: incorrect syntax caused by an apostrophe](docs/screenshots/02-seed-error-apostrophe.jpg)
+
 ## 5. Key decisions
 
 | Decision | Chosen | Instead of | Why |

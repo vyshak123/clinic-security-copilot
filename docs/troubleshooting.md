@@ -12,3 +12,4 @@ Every problem hit during the build: what broke, why, and how it was fixed.
 | 2026-11-25 | 2 | `MissingSubscriptionRegistration` for Microsoft.Sql | New subscriptions don't have resource providers registered | `az provider register --namespace Microsoft.Sql` (plus App, Network, OperationalInsights, ManagedIdentity) |
 | 2026-11-26 | 2 | `ResourceNotFound` creating the database | Used an example server name instead of the real one | Found the real name with `az sql server list` |
 | 2026-11-26 | 2 | Query editor: "database not currently available" | Free serverless database auto-pauses when idle | Retried after ~1 minute while it resumed; the app retries the connection automatically |
+| 2026-11-26 | 2 | Seed data failed: `Incorrect syntax near 's'` | The value `'Women's Health'` contains an apostrophe, which ends the SQL text early | Changed to `'Womens Health'` (the SQL way is to double it: `'Women''s Health'`); seed file fixed in the repo |

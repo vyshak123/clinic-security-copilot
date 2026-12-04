@@ -5,7 +5,7 @@ SET NOCOUNT ON;
 INSERT INTO dbo.Doctors (FullName, Specialty) VALUES
 (N'Dr Asha Rao', N'General Practice'),
 (N'Dr Ben Carter', N'General Practice'),
-(N'Dr Chloe Ng', N'Women's Health'),
+(N'Dr Chloe Ng', N'Womens Health'),
 (N'Dr Dev Patel', N'Paediatrics');
 
 INSERT INTO dbo.Patients (FirstName, LastName, DateOfBirth, Phone, Email) VALUES
