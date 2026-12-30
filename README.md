@@ -2,7 +2,7 @@
 
 A cloud-based appointment system for a fictional Sydney GP clinic: it prevents double bookings, records every appointment outcome, and gives the practice manager a live dashboard, all running securely and at low cost on Microsoft Azure.
 
-> **Status:** 🚧 In progress: phases 0–2 complete (database live in Azure). All patient data is synthetic.
+> **Status:** 🚧 In progress: phases 0–2 and 4 complete (database live in Azure, Power BI dashboard built). All patient data is synthetic.
 
 ## 1. Business problem
 
@@ -29,7 +29,7 @@ See [docs/architecture.md](docs/architecture.md).
 | 1 | Requirements, user stories, process models, data model | Markdown, Mermaid | ✅ Done |
 | 2 | Cloud database: schema, constraints, synthetic data | Azure SQL Database (free tier) | ✅ Done |
 | 3 | Booking web app in a container, deployed to the cloud | Python FastAPI, Docker, Azure Container Apps | ⏳ |
-| 4 | Management dashboard | Power BI | ⏳ |
+| 4 | Management dashboard | Power BI | ✅ Done |
 | 5 | Security: private network, no passwords | VNet, NSG, Private Endpoint, Managed Identity, RBAC | ⏳ |
 | 6 | Automation: infrastructure as code + CI/CD | Terraform, GitHub Actions (OIDC, approval gate) | ⏳ |
 | 7 | Operations: monitoring, alerts, cost report | Log Analytics, Azure Monitor alerts | ⏳ |
@@ -61,7 +61,39 @@ Database `clinicdb` on Azure SQL (free tier, serverless, Microsoft Entra-only lo
 
 ![Seed error: incorrect syntax caused by an apostrophe](docs/screenshots/02-seed-error-apostrophe.jpg)
 
-## 5. Key decisions
+## 5. Management dashboard (Power BI)
+
+Power BI Desktop connects to the reporting view `vw_AppointmentFacts` in Azure SQL, signing in with a **read-only** organisational account (`db_datareader`) through the database firewall. It shows total appointments, the no-show rate, appointments per day, by doctor and by hour, with a doctor filter.
+
+![Power BI dashboard filtered to Dr Asha Rao](docs/screenshots/04-dashboard-filtered-dr-asha.jpg)
+
+*Filtered to Dr Asha Rao: 251 appointments, 8.98% no-show rate.*
+
+### Insights for the practice manager
+
+| Question | Finding | Suggested action |
+|---|---|---|
+| What is the no-show rate? | **11.1%** of past appointments (75 of 675) | Introduce SMS reminders the day before |
+| Does it differ by doctor? | **Dr Ben Carter 14.6%** and **Dr Dev Patel 14.1%**, about double **Dr Chloe Ng (6.9%)** | Target reminders and follow-up at these two doctors' patients first |
+| When is the clinic busiest? | **9am–12pm**: about half of all appointments; peak at **10am** | Schedule more reception cover in the morning |
+| Which day is busiest? | **Monday** (233), about 20% above other weekdays | Open extra Monday slots or add a locum |
+| Who is the busiest doctor? | **Dr Dev Patel** (266 appointments) | Check workload balance across doctors |
+
+*Insights come from the project's synthetic data, which was generated with realistic patterns (busier mornings and Mondays).*
+
+**Measure used for the no-show rate (DAX):**
+
+```
+No-Show Rate =
+DIVIDE(
+    CALCULATE(COUNTROWS(vw_AppointmentFacts), vw_AppointmentFacts[Status] = "NoShow"),
+    CALCULATE(COUNTROWS(vw_AppointmentFacts), vw_AppointmentFacts[Status] <> "Booked")
+)
+```
+
+Future bookings are excluded because they haven't happened yet, so they can't be no-shows.
+
+## 6. Key decisions
 
 | Decision | Chosen | Instead of | Why |
 |---|---|---|---|
@@ -72,7 +104,7 @@ Database `clinicdb` on Azure SQL (free tier, serverless, Microsoft Entra-only lo
 | Network | Private endpoint + NSGs | Public database endpoint | Patient data never exposed to the internet |
 | Deployment | Terraform + GitHub Actions | Clicking in the portal | Repeatable, reviewed, auditable |
 
-## 6. Cost management
+## 7. Cost management
 
 - Budget alert: $20/month (50% / 80% / 100%)
 - One resource group `rg-clinic-lab` in Australia East, tagged `project=clinic-lab`
@@ -80,11 +112,11 @@ Database `clinicdb` on Azure SQL (free tier, serverless, Microsoft Entra-only lo
 - Paid parts (private endpoint) are created and deleted in the same session
 - Final cost: _TBD_
 
-## 7. Troubleshooting log
+## 8. Troubleshooting log
 
 Real problems hit during the build and how they were fixed: [docs/troubleshooting.md](docs/troubleshooting.md)
 
-## 8. What I would change for production
+## 9. What I would change for production
 
 Azure Front Door with WAF, Key Vault, staff sign-in to the app with Entra ID, automated database backups policy review, multi-region failover, and a proper patient-facing booking portal.
 
